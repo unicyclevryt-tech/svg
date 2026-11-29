@@ -19,8 +19,13 @@ def insert(source, marker, replacement):
     return source.replace(marker, replacement)
 
 tabs = insert(read('tabs.js'), '/* WEB PANE */', read('web-pane.js'))
+youtube = read('youtube.js')
 home = insert(read('home.js'), '/* WEB TABS */', tabs)
+home = insert(home, '/* YOUTUBE GUARD */', youtube)
+fallback = insert(read('nosw.html'), '/* YOUTUBE GUARD */', youtube)
+(root / 'site' / 'nosw.html').write_text(fallback, encoding='utf-8')
 home = insert(home, '/* PLAYER FEATURES */', read('features.js'))
+home = insert(home, '/* CATALOG PLAYER */', read('catalog-player.js'))
 ai = read('ai.js')
 for marker, file, mime in [('GOOP_RUNTIME_JS','wllama.js','text/javascript'),('GOOP_RUNTIME_WASM','wllama.wasm','application/wasm')]:
     data = (root / 'site' / 'ai' / 'runtime' / file).read_bytes()
@@ -47,7 +52,7 @@ if(location.hash==='#web-runtime-v1'){
 }
 """
 bootstrap = bootstrap.replace('SHELL,', json.dumps(shell, ensure_ascii=True) + ',', 1).replace('=PROGRAM;', '=' + json.dumps(script, ensure_ascii=True) + ';', 1)
-source = read('runtime.js') + '\n' + bootstrap
+source = insert(read('runtime.js'), '/* YOUTUBE GUARD */', youtube) + '\n' + bootstrap
 svg = read('svg-license.xml') + '<script><![CDATA[' + source.replace(']]>', ']]]]><![CDATA[>') + ']]></script></svg>\n'
 ElementTree.fromstring(svg)
 (root / 'index.svg').write_text(svg, encoding='utf-8')
